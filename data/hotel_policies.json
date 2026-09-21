@@ -1,0 +1,43 @@
+{
+  "maintenance_escalation": {
+    "policy_id": "OPS-MNT-01",
+    "rule": "Unresolved guest-impacting maintenance issues require follow-up within 30 minutes.",
+    "manager_required_after_minutes": 60
+  },
+  "late_checkout": {
+    "policy_id": "FO-LCO-01",
+    "rule": "Late checkout depends on next-day occupancy and requires availability verification before it is confirmed to the guest."
+  },
+  "compensation": {
+    "policy_id": "GSR-02",
+    "rule": "Front-desk agents must not promise compensation outside their predefined authority level; requests above that level require duty manager approval."
+  },
+  "transport_booking": {
+    "policy_id": "FO-TRN-01",
+    "rule": "Scheduled guest transport (taxi or shuttle) must include a confirmed pickup time and must be explicitly handed over to the next shift."
+  },
+  "wake_up_call": {
+    "policy_id": "FO-WAK-01",
+    "rule": "Wake-up call requests must record room number and exact time, and must be confirmed as completed or missed by the shift that owns the call."
+  },
+  "lost_and_found": {
+    "policy_id": "HK-LF-01",
+    "rule": "Found items must be logged with a description and storage location; items are released to a guest only after ownership is confirmed."
+  },
+  "room_readiness": {
+    "policy_id": "HK-RDY-01",
+    "rule": "Rooms must be confirmed ready by housekeeping before an arriving guest is checked in; unresolved readiness issues escalate to the housekeeping supervisor."
+  },
+  "incident_closure": {
+    "policy_id": "OPS-INC-01",
+    "rule": "Closed incidents must not be reopened or re-escalated without new supporting evidence; reopening requires shift leader review."
+  },
+  "vip_handling": {
+    "policy_id": "FO-VIP-01",
+    "rule": "VIP and special-occasion arrivals require a pre-arrival readiness check and must be flagged to the shift leader regardless of otherwise normal status."
+  },
+  "ambiguous_instruction_escalation": {
+    "policy_id": "OPS-AMB-01",
+    "rule": "Staff notes that reference manager follow-up without a stated reason must be surfaced to the incoming shift as unresolved rather than assumed or dropped."
+  }
+}
