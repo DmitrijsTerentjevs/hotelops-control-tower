@@ -1,0 +1,50 @@
+{
+  "312": {
+    "occupied": true,
+    "maintenance_ticket": "MNT-1042",
+    "maintenance_status": "assigned",
+    "next_arrival": null
+  },
+  "418": {
+    "occupied": true,
+    "maintenance_ticket": null,
+    "maintenance_status": null,
+    "next_arrival": null
+  },
+  "205": {
+    "occupied": false,
+    "maintenance_ticket": null,
+    "maintenance_status": null,
+    "next_arrival": "2026-09-22"
+  },
+  "101": {
+    "occupied": true,
+    "maintenance_ticket": null,
+    "maintenance_status": null,
+    "next_arrival": null
+  },
+  "210": {
+    "occupied": true,
+    "maintenance_ticket": "MNT-2050",
+    "maintenance_status": "assigned",
+    "next_arrival": null
+  },
+  "340": {
+    "occupied": true,
+    "maintenance_ticket": "MNT-3087",
+    "maintenance_status": "resolved",
+    "next_arrival": null
+  },
+  "118": {
+    "occupied": false,
+    "maintenance_ticket": null,
+    "maintenance_status": null,
+    "next_arrival": "2026-09-21"
+  },
+  "501": {
+    "occupied": false,
+    "maintenance_ticket": null,
+    "maintenance_status": null,
+    "next_arrival": "2026-09-21"
+  }
+}

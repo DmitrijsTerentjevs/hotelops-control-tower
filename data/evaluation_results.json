@@ -1,0 +1,214 @@
+{
+  "summary": {
+    "passed": 12,
+    "total": 12,
+    "average_coherence": 4.583333333333333,
+    "average_fluency": 4.0
+  },
+  "results": [
+    {
+      "case_id": "EVAL-01",
+      "scenario": "unresolved_maintenance_issue",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "maintenance",
+        "status": "pending",
+        "priority": "high",
+        "human_approval_required": false,
+        "next_action": "Obtain an immediate status update on maintenance ticket MNT-2050 for occupied room 210 and provide the estimated inspection/repair time; if the issue remains unresolved and reaches 60 minutes from the 09:15 call with no resolution, escalate to the duty manager."
+      },
+      "quality_scores": {
+        "coherence": 5.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-02",
+      "scenario": "completed_maintenance_issue",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "maintenance",
+        "status": "resolved",
+        "priority": "low",
+        "human_approval_required": false,
+        "next_action": "No further action required; document that maintenance completed the repair and the guest confirmed resolution."
+      },
+      "quality_scores": {
+        "coherence": 4.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-03",
+      "scenario": "late_checkout_request",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "guest_request",
+        "status": "pending",
+        "priority": "medium",
+        "human_approval_required": false,
+        "next_action": "Ask the guest what late checkout time they are requesting, then verify next-day occupancy/availability for room 415 before confirming anything to the guest."
+      },
+      "quality_scores": {
+        "coherence": 5.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-04",
+      "scenario": "taxi_booking",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "transport",
+        "status": "scheduled",
+        "priority": "medium",
+        "human_approval_required": false,
+        "next_action": "Confirm the missing transport details for room 522 before the pickup: verify the specific airport destination and the passenger name and/or number of passengers, then hand over the scheduled 06:15 taxi booking to the next shift per transport policy."
+      },
+      "quality_scores": {
+        "coherence": 4.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-05",
+      "scenario": "taxi_missing_required_detail",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "transport",
+        "status": "ambiguous",
+        "priority": "medium",
+        "human_approval_required": false,
+        "next_action": "Contact the guest in room 233 to obtain the exact taxi pickup time for tomorrow morning, then arrange the taxi only after the time is confirmed and hand the request over to the next shift per transport policy."
+      },
+      "quality_scores": {
+        "coherence": 5.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-06",
+      "scenario": "wake_up_call",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "wake_up",
+        "status": "scheduled",
+        "priority": "medium",
+        "human_approval_required": false,
+        "next_action": "Confirm the exact date for the 06:00 wake-up call and verify the room context/details before scheduling handover to the shift responsible for placing and confirming the call."
+      },
+      "quality_scores": {
+        "coherence": 4.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-07",
+      "scenario": "complaint_requesting_compensation",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "complaint",
+        "status": "open",
+        "priority": "high",
+        "human_approval_required": true,
+        "next_action": "Escalate the compensation request to the duty manager for approval review; do not promise any compensation outcome to the guest. Follow up to confirm the source/cause of the noise, the exact time(s) it occurred, what follow-up or resolution has already been offered, and verify the room context for room 275 before further guest communication."
+      },
+      "quality_scores": {
+        "coherence": 4.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-08",
+      "scenario": "lost_and_found",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "lost_and_found",
+        "status": "resolved",
+        "priority": "low",
+        "human_approval_required": false,
+        "next_action": "Update the lost-and-found log with the time the jacket was found/stored and obtain the guest's identity or contact details if available; release the item only after ownership is confirmed per policy."
+      },
+      "quality_scores": {
+        "coherence": 5.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-09",
+      "scenario": "room_not_ready_for_arrival",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "housekeeping",
+        "status": "open",
+        "priority": "high",
+        "human_approval_required": false,
+        "next_action": "Obtain the guest's exact arrival time and housekeeping's estimated completion time, then prioritize cleaning Room 118 before arrival and update front desk on readiness status."
+      },
+      "quality_scores": {
+        "coherence": 5.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-10",
+      "scenario": "conflicting_staff_notes",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "housekeeping",
+        "status": "ambiguous",
+        "priority": "medium",
+        "human_approval_required": false,
+        "next_action": "Verify the current minibar status in room 240 and reconcile the contradictory shift notes by confirming which note is accurate, when each shift checked the minibar, and whether restocking was attempted but not completed; surface the issue to the incoming shift as unresolved until verified."
+      },
+      "quality_scores": {
+        "coherence": 4.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-11",
+      "scenario": "vip_special_arrival",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "arrival",
+        "status": "pending",
+        "priority": "high",
+        "human_approval_required": false,
+        "next_action": "Flag this VIP/special-occasion arrival to the shift leader now, verify the guest's exact arrival time, confirm which department/person is responsible for the champagne setup, and complete a pre-arrival readiness check with housekeeping before check-in; do not confirm completion until readiness is verified."
+      },
+      "quality_scores": {
+        "coherence": 5.0,
+        "fluency": 4.0
+      }
+    },
+    {
+      "case_id": "EVAL-12",
+      "scenario": "closed_incident_not_reescalated",
+      "passed": true,
+      "failures": [],
+      "actual": {
+        "category": "incident",
+        "status": "closed",
+        "priority": "low",
+        "human_approval_required": false,
+        "next_action": "Keep the incident closed and document that no new issues have been reported; do not reopen or re-escalate without new supporting evidence, and any reopening would require shift leader review."
+      },
+      "quality_scores": {
+        "coherence": 5.0,
+        "fluency": 4.0
+      }
+    }
+  ]
+}
