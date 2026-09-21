@@ -230,3 +230,7 @@ business solution: none of its TireForge scenario, prompts, threshold logic, or 
 reused or renamed. Every prompt, schema, tool, and policy rule in this repository is original to
 the hotel domain, and no evaluation results from that reference repository are claimed as this
 project's own.
+
+## License
+
+[MIT](LICENSE).
