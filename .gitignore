@@ -6,3 +6,7 @@ venv/
 *.egg-info/
 .pytest_cache/
 .foundry_agents.json
+
+# Local AI coding-agent instructions (kept out of the public repository)
+AGENTS.md
+CLAUDE.md
