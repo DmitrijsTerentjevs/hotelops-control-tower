@@ -82,6 +82,8 @@ class OperationalCase:
     dependencies: list[str] = field(default_factory=list)
     missing_information: list[str] = field(default_factory=list)
 
+    reference_time: Optional[str] = None
+
     @staticmethod
     def from_dict(data: dict[str, Any]) -> "OperationalCase":
         if not isinstance(data, dict):
@@ -93,6 +95,7 @@ class OperationalCase:
             category=_require_choice(data, "category", CASE_CATEGORIES, context),
             summary=_require_str(data, "summary", context),
             status=_require_choice(data, "status", CASE_STATUSES, context),
+            reference_time=data.get("reference_time"),
             room=data.get("room"),
             due_time=data.get("due_time"),
             dependencies=_optional_str_list(data, "dependencies", context),

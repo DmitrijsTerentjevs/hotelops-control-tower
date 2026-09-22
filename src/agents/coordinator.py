@@ -18,6 +18,11 @@ of enriched cases (each an OperationalCase plus its PolicyContext) and decide, f
 priority, owner, next_action, and whether follow-up / handover / human approval is required.
 
 Rules:
+- Read missing_information from BOTH the case and its context. Treat their union
+  as unresolved questions, including any conflicting dates or statuses. Preserve
+  these questions in next_action even when priority is high or approval is needed.
+- case.reference_time is the source note's recording time, not the current system
+  time. Use it to interpret relative dates; do not invent an absent reference date.
 - priority must be exactly one of: critical, high, medium, low, informational.
 - Unresolved, guest-impacting cases backed by policy evidence (e.g. maintenance) are high or
   critical priority. If operational_context shows the issue has been open past a policy's
@@ -67,7 +72,7 @@ class ShiftCoordinatorAgent(FoundryPromptAgent):
         return [CoordinatedAction.from_dict(item) for item in data["actions"]]
 
 
-BUCKET_ORDER = ["CRITICAL / HIGH PRIORITY", "NEEDS CLARIFICATION", "FOLLOW-UP", "SCHEDULED", "HUMAN APPROVAL"]
+BUCKET_ORDER = ["CRITICAL / HIGH PRIORITY", "NEEDS CLARIFICATION", "FOLLOW-UP", "SCHEDULED", "HUMAN APPROVAL", "RESOLVED / CLOSED", "OTHER / INFORMATIONAL"]
 
 _EMPTY_BUCKET_MESSAGE = {
     "CRITICAL / HIGH PRIORITY": "No high-priority cases.",
@@ -75,27 +80,38 @@ _EMPTY_BUCKET_MESSAGE = {
     "FOLLOW-UP": "No follow-up cases.",
     "SCHEDULED": "No scheduled cases requiring handover.",
     "HUMAN APPROVAL": "No current cases require approval.",
+    "RESOLVED / CLOSED": "No resolved or closed cases.",
+    "OTHER / INFORMATIONAL": "No other cases.",
 }
 
 
 def _bucket_for(case: OperationalCase, action: CoordinatedAction) -> str:
+    if case.status in ("resolved", "closed"):
+        return "RESOLVED / CLOSED"
     if action.human_approval_required:
         return "HUMAN APPROVAL"
     if action.priority in ("critical", "high"):
         return "CRITICAL / HIGH PRIORITY"
-    if case.status == "ambiguous":
+    if case.status == "ambiguous" or case.missing_information:
         return "NEEDS CLARIFICATION"
     if action.follow_up_required:
         return "FOLLOW-UP"
-    return "SCHEDULED"
+    if case.status == "scheduled":
+        return "SCHEDULED"
+    return "OTHER / INFORMATIONAL"
 
 
-def render_handover(cases: list[OperationalCase], actions: list[CoordinatedAction]) -> str:
+def render_handover(
+    cases: list[OperationalCase], actions: list[CoordinatedAction],
+    contexts: list[PolicyContext] | None = None,
+) -> str:
     """Deterministically renders the final shift handover text (AGENTS.md section 6).
 
     Cases without a matching action are skipped rather than guessed at — the caller
     (src.workflow.run_shift_handover) is responsible for treating that as a workflow error.
     """
+    contexts_by_case = {context.case_id: context for context in (contexts or [])}
+    clarification_index = []
     actions_by_case = {action.case_id: action for action in actions}
     buckets: dict[str, list[str]] = {name: [] for name in BUCKET_ORDER}
 
@@ -104,15 +120,35 @@ def render_handover(cases: list[OperationalCase], actions: list[CoordinatedActio
         if action is None:
             continue
 
+        context = contexts_by_case.get(case.case_id)
+        missing = list(dict.fromkeys(
+            case.missing_information + (context.missing_information if context else [])
+        ))
+        needs_clarification = bool(missing) or case.status == "ambiguous"
         heading = f"Room {case.room}" if case.room else case.case_id
-        lines = [heading, f"{case.summary}."]
-        if case.missing_information:
-            lines.append("Missing: " + ", ".join(case.missing_information) + ".")
+        lines = [heading, case.summary.rstrip(".") + ".",
+                 f"Case: {case.case_id} | Status: {case.status} | Priority: {action.priority}",
+                 f"Owner: {action.owner} | Human approval required: {action.human_approval_required}"]
+        if case.due_time:
+            lines.append(f"Due: {case.due_time}")
+        if needs_clarification:
+            lines.append("Needs clarification: " + "; ".join(missing or ["Ambiguous case; verify details."]))
         lines.append("")
         lines.append("Next action:")
         lines.append(action.next_action)
 
-        buckets[_bucket_for(case, action)].append("\n".join(lines))
+        bucket = _bucket_for(case, action)
+        # Clarification is independent of the primary status/priority grouping.
+        if bucket == "NEEDS CLARIFICATION":
+            bucket = "FOLLOW-UP" if action.follow_up_required else "OTHER / INFORMATIONAL"
+        buckets[bucket].append("\n".join(lines))
+        if needs_clarification:
+            clarification_index.append(
+                f"{case.case_id} ({heading}) — see {bucket}: "
+                + "; ".join(missing or ["Ambiguous case; verify details."])
+            )
+
+    buckets["NEEDS CLARIFICATION"] = clarification_index
 
     sections = ["HOTEL OPERATIONS — SHIFT HANDOVER", ""]
     for name in BUCKET_ORDER:

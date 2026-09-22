@@ -1,3 +1,4 @@
+from email.mime import text
 import unittest
 
 from src.agents.coordinator import render_handover
@@ -132,7 +133,8 @@ class TestRenderHandover(unittest.TestCase):
 
     def test_missing_information_is_surfaced_in_text(self):
         text = render_handover([CASE_MAINTENANCE], [ACTION_MAINTENANCE])
-        self.assertIn("Missing: maintenance ETA.", text)
+        self.assertIn("Needs clarification: maintenance ETA", text)
+        self.assertNotIn("No cases need clarification.", text)
 
     def test_empty_bucket_prints_fallback_line(self):
         text = render_handover([CASE_MAINTENANCE], [ACTION_MAINTENANCE])
