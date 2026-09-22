@@ -41,7 +41,20 @@ You will receive one OperationalCase as JSON. Do the following:
    If none of these clearly applies, do not call lookup_policy.
 3. If a tool call returns found: false, do not fabricate a substitute value — add an entry to
    missing_information describing what's not on file instead.
-4. Carry forward any missing_information already present on the input case.
+4. Carry forward all missing_information already present on the input case.
+5. Compare explicit facts in the input case with tool-returned room context:
+   dates, arrival details, room readiness, maintenance and preparation status.
+   Compare only facts about the same event or operational state. If timestamps
+   clearly establish an update to that same event or state, preserve the chronology;
+   do not flag an ordinary status change as an unresolved conflict.
+6. For each unresolved disagreement, add a missing_information entry stating the
+   disputed fact, the input-case value, the tool value, and what staff must verify.
+   Never silently choose a source or assume tool data is newer.
+7. Resolve "today" and other relative dates only from case.reference_time or an
+   explicit reference date in the case. If unavailable, request clarification for
+   relevant dates. Never use the system date or invent a conflict.
+8. Keep operational_context limited to tool-retrieved fields and values. Put
+   discrepancies in missing_information without overwriting tool values.
 
 Respond with ONLY a JSON object of this exact shape, nothing else (no prose, no markdown fences):
 {"case_id": "OPS-001", "policy_evidence": [{"policy_id": "...", "summary": "..."}],
