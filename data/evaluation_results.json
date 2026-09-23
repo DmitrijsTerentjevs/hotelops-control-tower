@@ -2,7 +2,7 @@
   "summary": {
     "passed": 12,
     "total": 12,
-    "average_coherence": 4.583333333333333,
+    "average_coherence": 4.5,
     "average_fluency": 4.0
   },
   "results": [
@@ -16,7 +16,7 @@
         "status": "pending",
         "priority": "high",
         "human_approval_required": false,
-        "next_action": "Obtain an immediate status update on maintenance ticket MNT-2050 for occupied room 210 and provide the estimated inspection/repair time; if the issue remains unresolved and reaches 60 minutes from the 09:15 call with no resolution, escalate to the duty manager."
+        "next_action": "Follow up with maintenance immediately on ticket MNT-2050 for room 210 and obtain the current status of the heating issue and the estimated time for maintenance arrival or repair completion. Because the room is occupied and this is an unresolved guest-impacting maintenance issue, keep the guest update pending until those details are confirmed. If the issue has been open for 60 minutes or more since it was first reported, escalate to the duty manager for manager involvement per policy."
       },
       "quality_scores": {
         "coherence": 5.0,
@@ -33,7 +33,7 @@
         "status": "resolved",
         "priority": "low",
         "human_approval_required": false,
-        "next_action": "No further action required; document that maintenance completed the repair and the guest confirmed resolution."
+        "next_action": "No further action needed; maintenance repair is marked resolved and the guest confirmed the issue is working. Record the resolution and do not escalate unless new evidence emerges."
       },
       "quality_scores": {
         "coherence": 4.0,
@@ -50,10 +50,10 @@
         "status": "pending",
         "priority": "medium",
         "human_approval_required": false,
-        "next_action": "Ask the guest what late checkout time they are requesting, then verify next-day occupancy/availability for room 415 before confirming anything to the guest."
+        "next_action": "Contact the guest to obtain the requested checkout time, verify next-day occupancy/availability for room 415 before confirming any late checkout, and clarify that approval status is not yet stated; also obtain the missing room context for room 415. Do not confirm late checkout to the guest until availability is verified."
       },
       "quality_scores": {
-        "coherence": 5.0,
+        "coherence": 4.0,
         "fluency": 4.0
       }
     },
@@ -67,7 +67,7 @@
         "status": "scheduled",
         "priority": "medium",
         "human_approval_required": false,
-        "next_action": "Confirm the missing transport details for room 522 before the pickup: verify the specific airport destination and the passenger name and/or number of passengers, then hand over the scheduled 06:15 taxi booking to the next shift per transport policy."
+        "next_action": "Verify the pickup date because the reference date is unavailable and 'tomorrow' cannot be resolved; confirm the specific airport, passenger name, passenger count, and room context for room 522; then ensure the 06:15 taxi booking is documented and explicitly handed over to the next shift per transport policy. Do not assume the date or destination until verified."
       },
       "quality_scores": {
         "coherence": 4.0,
@@ -84,10 +84,10 @@
         "status": "ambiguous",
         "priority": "medium",
         "human_approval_required": false,
-        "next_action": "Contact the guest in room 233 to obtain the exact taxi pickup time for tomorrow morning, then arrange the taxi only after the time is confirmed and hand the request over to the next shift per transport policy."
+        "next_action": "Contact the guest in room 233 to obtain the exact taxi pickup time and destination if needed for booking, and verify current room occupancy or any relevant room context before arranging transport. Once the required details are confirmed, book the taxi and explicitly hand over the scheduled transport request to the next shift per policy."
       },
       "quality_scores": {
-        "coherence": 5.0,
+        "coherence": 4.0,
         "fluency": 4.0
       }
     },
@@ -101,7 +101,7 @@
         "status": "scheduled",
         "priority": "medium",
         "human_approval_required": false,
-        "next_action": "Confirm the exact date for the 06:00 wake-up call and verify the room context/details before scheduling handover to the shift responsible for placing and confirming the call."
+        "next_action": "Verify and record the exact calendar date for 'tomorrow morning' before scheduling or executing the 06:00 wake-up call, and confirm room 630 guest/room context on file. Once the missing details are confirmed, ensure the shift owning the call records whether the wake-up call was completed or missed per policy."
       },
       "quality_scores": {
         "coherence": 4.0,
@@ -118,10 +118,10 @@
         "status": "open",
         "priority": "high",
         "human_approval_required": true,
-        "next_action": "Escalate the compensation request to the duty manager for approval review; do not promise any compensation outcome to the guest. Follow up to confirm the source/cause of the noise, the exact time(s) it occurred, what follow-up or resolution has already been offered, and verify the room context for room 275 before further guest communication."
+        "next_action": "Escalate to the duty manager because the guest is requesting compensation and no compensation outcome can be promised without approval. Verify current occupancy, maintenance status, and next arrival for room 275; determine the source/cause of the noise, the exact time(s) it occurred, whether the complaint was investigated or resolved, and the details of the compensation request before any guest-facing commitment is made."
       },
       "quality_scores": {
-        "coherence": 4.0,
+        "coherence": 5.0,
         "fluency": 4.0
       }
     },
@@ -133,9 +133,9 @@
       "actual": {
         "category": "lost_and_found",
         "status": "resolved",
-        "priority": "low",
+        "priority": "medium",
         "human_approval_required": false,
-        "next_action": "Update the lost-and-found log with the time the jacket was found/stored and obtain the guest's identity or contact details if available; release the item only after ownership is confirmed per policy."
+        "next_action": "Verify and complete the lost-and-found log with the black jacket description, storage location, and the missing date/time of loss or recovery if available; identify or obtain the guest's contact details, and release the item only after confirming ownership per policy. The case is marked resolved for storage, but the missing guest identity/contact details and date/time information still need to be clarified."
       },
       "quality_scores": {
         "coherence": 5.0,
@@ -152,10 +152,10 @@
         "status": "open",
         "priority": "high",
         "human_approval_required": false,
-        "next_action": "Obtain the guest's exact arrival time and housekeeping's estimated completion time, then prioritize cleaning Room 118 before arrival and update front desk on readiness status."
+        "next_action": "Prioritize completion of cleaning for Room 118 and coordinate with front desk to verify the unresolved details before making any guest-facing commitment: confirm the guest's exact arrival date/time, confirm whether 'arriving this afternoon' matches the operational context next_arrival of 2026-09-21, and obtain housekeeping's expected completion time. If the room cannot be ready by the verified arrival time, immediately inform front desk for guest handling and room assignment review."
       },
       "quality_scores": {
-        "coherence": 5.0,
+        "coherence": 4.0,
         "fluency": 4.0
       }
     },
@@ -169,10 +169,10 @@
         "status": "ambiguous",
         "priority": "medium",
         "human_approval_required": false,
-        "next_action": "Verify the current minibar status in room 240 and reconcile the contradictory shift notes by confirming which note is accurate, when each shift checked the minibar, and whether restocking was attempted but not completed; surface the issue to the incoming shift as unresolved until verified."
+        "next_action": "Verify the current minibar inventory status in room 240 directly, determine which shift note is accurate, confirm whether any restocking is still required, and surface the unresolved contradiction to the incoming shift rather than assuming it is resolved. Missing information to confirm: which shift note is accurate, current minibar inventory status, whether any restocking action is still required, and the current room operational context for room 240."
       },
       "quality_scores": {
-        "coherence": 4.0,
+        "coherence": 5.0,
         "fluency": 4.0
       }
     },
@@ -183,10 +183,10 @@
       "failures": [],
       "actual": {
         "category": "arrival",
-        "status": "pending",
+        "status": "scheduled",
         "priority": "high",
         "human_approval_required": false,
-        "next_action": "Flag this VIP/special-occasion arrival to the shift leader now, verify the guest's exact arrival time, confirm which department/person is responsible for the champagne setup, and complete a pre-arrival readiness check with housekeeping before check-in; do not confirm completion until readiness is verified."
+        "next_action": "Flag this VIP/special-occasion arrival to the shift leader and perform a pre-arrival readiness check with housekeeping before check-in. Verify the calendar date of the arrival because reference_time is not provided, and confirm whether the stated arrival 'this evening' matches the room context next_arrival of 2026-09-21. Confirm the exact arrival time, assign and confirm who is responsible for the champagne setup, clarify whether any additional special setup is required beyond champagne, and confirm room 501 will be ready before guest arrival; escalate any readiness issue to the housekeeping supervisor per policy."
       },
       "quality_scores": {
         "coherence": 5.0,
@@ -203,7 +203,7 @@
         "status": "closed",
         "priority": "low",
         "human_approval_required": false,
-        "next_action": "Keep the incident closed and document that no new issues have been reported; do not reopen or re-escalate without new supporting evidence, and any reopening would require shift leader review."
+        "next_action": "Document that the elevator incident remains closed. Do not reopen or re-escalate without new supporting evidence, as policy requires shift leader review before reopening. If records need to be completed, obtain the exact resolution time and specific malfunction details for documentation only; no guest or team re-contact is needed based on the current information."
       },
       "quality_scores": {
         "coherence": 5.0,
