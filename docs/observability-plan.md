@@ -1,108 +1,124 @@
 # Observability Plan
 
-Two different questions, two different tools (AGENTS.md §19):
+**Status: Implemented and Verified.**
 
-- **Monitoring answers "What happened?"** — is the system up, how many requests, how many errors,
-  how long did things take. Aggregate, operational.
-- **Tracing answers "Where and why did it happen?"** — for one specific run, which agent handled
-  it, which tools it called, in what order, with what latency, and where exactly a failure
-  occurred. Per-request, causal.
+Two different questions, two different tools:
 
-Both are implemented here via the same pipe: OpenTelemetry spans, emitted by
-`AIProjectInstrumentor().instrument()`, exported to Azure Monitor via
-`configure_azure_monitor(connection_string=...)` (`src/telemetry.py::setup_tracing`), landing in
-the Application Insights instance `hotelops-insights-e56ecd22` (resource group
-`hotelops-control-tower-rg-e56ecd22`). This mirrors the reference pattern confirmed in
-`../FrontierWeekHack/factory/challenge-2-monitor/monitor.py`, adapted to this project's own agent
-names.
+- **Monitoring answers "What happened?"** — aggregate operational signal: how many requests, how
+  many errors, how long did things take.
+- **Tracing answers "Where and why did it happen?"** — per-request, causal: for one specific run,
+  which agent handled it, which tools it called, in what order, with what latency, where a failure
+  occurred.
 
-## What is actually observed (not aspirational)
+Both are implemented via one pipe: OpenTelemetry spans from `AIProjectInstrumentor().instrument()`,
+exported by `configure_azure_monitor(connection_string=...)` (`src/telemetry.py::setup_tracing`)
+into Application Insights `hotelops-insights-e56ecd22` (resource group
+`hotelops-control-tower-rg-e56ecd22`). This mirrors the pattern confirmed in the FrontierWeekHack
+reference's `factory/challenge-2-monitor/monitor.py`, adapted to this project's own agent names.
 
-Queried live via `az monitor app-insights query` on 2026-09-21, covering ~51 minutes of real usage
-(agent creation, `scripts/run_demo.py`, and repeated `scripts/run_evaluation.py` calibration runs):
+## What is actually observed (queried live, not aspirational)
+
+Queried via `az monitor app-insights query` on 2026-09-24, covering agent creation and two
+`scripts/run_demo.py` runs (one that hit a transient credential failure, one that succeeded):
 
 ```
-dependencies | where timestamp > ago(4h) | summarize total=count(), succeeded=countif(success==true)
-→ total = 1587, succeeded = 1532 (96.5%), earliest = 2026-09-21T09:54:58Z, latest = 2026-09-21T10:45:07Z
+dependencies | summarize total=count(), succeeded=countif(success==true)
+→ total = 162, succeeded = 153 (94.4%), window: 2026-09-23T23:40:55Z – 2026-09-23T23:44:23Z (UTC)
 ```
 
-Breakdown by span name (top entries):
+Span breakdown (top entries):
 
 | span name | count | what it is |
 |---|---|---|
-| `chat gpt-5.4-2026-03-05` | 317 | raw model calls underneath every agent invocation |
-| `create_conversation` | 286 | one per `agent.run()` call (`FoundryPromptAgent.run`) |
-| `invoke_agent policy-context-agent[:v]` | 392 (198+194) | Policy & Context Agent invocations |
-| `invoke_agent operations-intake-agent[:v]` | 109 (96+13) | Operations Intake Agent invocations |
-| `invoke_agent shift-coordinator-agent[:v]` | 108 (95+13) | Shift Coordinator Agent invocations |
-| `execute_tool multi_tool_use.parallel` | 68 | tool-call round trips (see limitation below) |
-| `GET /metadata/identity/oauth2/token` | 37 | `DefaultAzureCredential` acquiring an AAD token |
-| `POST .../agents/operations-intake-agent/versions` | 17 | `agent.create()` versioning calls |
+| `invoke_agent policy-context-agent[:v]` | 66 (33+33) | Policy & Context Agent invocations |
+| `chat gpt-5.4-2026-03-05` | 20 | raw model calls underneath agent invocations |
+| `create_conversation` | 20 | one per `agent.run()` call |
+| `execute_tool multi_tool_use.parallel` | 16 | tool-call round trips (see limitation below) |
+| `AIProjectClient.get_openai_client` | 8 | client setup, in-process |
+| `GET /metadata/identity/oauth2/token` | 6 | `DefaultAzureCredential` acquiring an AAD token |
+| `POST .../agents/{name}/versions` | 10 (4+3+3) | `agent.create()` versioning calls, all 3 agents |
+| `create_agent {name}` | 6 | agent creation, Foundry side |
 
-Sample real per-invocation latencies (milliseconds, from a live query, all `success: True`,
-`resultCode: 0`):
+**Exceptions**: 3 in the same window — 1 `azure.identity._exceptions.CredentialUnavailableError`
+and 2 `requests.exceptions.ConnectTimeout`. These are real, and they correspond exactly to a
+transient failure captured live during this documentation pass: `DefaultAzureCredential`'s
+`AzureCliCredential` fallback (which shells out to `az.exe` via WSL interop) failed once mid-run at
+the Coordinator stage, after 8/8 cases had already succeeded through Intake and Policy & Context. A
+plain retry of `scripts/run_demo.py` succeeded immediately. This is environment flakiness in this
+specific WSL/Windows-interop setup, not a code defect — and it's genuinely visible in the
+exceptions table, which is itself evidence the tracing pipeline surfaces real failures rather than
+only happy-path telemetry.
 
-| span | duration (ms) |
-|---|---|
-| `invoke_agent shift-coordinator-agent` | 1300–1810 |
-| `invoke_agent policy-context-agent` | 1584–5056 (wider range — includes tool round-trips) |
-| `invoke_agent operations-intake-agent` | 1287–1765 |
+**What "verified" means here, precisely**: this data comes from querying Application Insights' own
+`dependencies`/`exceptions` tables via the Azure CLI — confirmed present and queryable in the
+backend, not just "the exporter said it sent something." The CLI-based investigation itself was done
+in an environment with no browser access, so it stops short of visually inspecting the Foundry/Azure
+Monitor portal UI directly — but the portal was separately opened and screenshotted (2026-09-23, see
+"Portal evidence" below), so this project does have both forms of confirmation, not just one.
 
-The Policy & Context Agent is visibly the slowest and most variable stage, consistent with it being
-the only one that makes tool calls mid-turn.
+**A caveat about historical data**: telemetry from an earlier verification session (2026-09-21,
+1,587 dependency spans, 96.5% success — cited in this project's earlier development notes) is no
+longer queryable in this instance as of 2026-09-24, despite the component's retention being
+configured at 90 days. The root cause wasn't investigated — the resource group, component name, and
+retention setting are all unchanged — so no specific cause is claimed here; this doc reports only
+what's currently, actually queryable (2026-09-23 onward).
 
-**Exceptions**: 17 recorded in the `exceptions` table over the same window — all attributable to
-the live `429 RateLimitError` from the shared `gpt-5.4` deployment during evaluation runs (see
-`CLAUDE.md`'s evaluation calibration notes); each was retried successfully by the SDK's own retry
-logic, which is exactly why the overall dependency success rate (96.5%) is high despite these.
+## Portal evidence (screenshots)
 
-**What "verified" means here, precisely**: these numbers come from querying Application Insights'
-own tables (`dependencies`, `exceptions`) via the Azure CLI — i.e. the data is confirmed present
-and queryable in the backend, not just "the exporter said it sent something." This is stronger than
-just watching the SDK log `Transmission succeeded`, but it stops short of visually inspecting the
-Foundry/Azure Monitor **portal UI** (the "Agents" trace pane, the transaction-search view) — this
-environment has no browser. Anyone with portal access should still open Application Insights →
-Transaction Search / the Foundry project's Traces pane to see this visually; the KQL queries above
-are what a CI check or an on-call engineer would run to check the same thing headlessly.
+The CLI/KQL evidence above is corroborated by actual Foundry portal screenshots, captured
+2026-09-23, in `docs/screenshots/`:
 
-## Known limitation: tool-call granularity
+- **`foundry-trace-shift-coordinator-agent.png`** — a trace graph view for one
+  `invoke_agent shift-coordinator-agent` call: 3 spans, 1 chat call, 9.4s total, 3.7k tokens, all
+  marked Success. Shows the same nested `Invoke Agent` → `Invoke Agent:{version}` → `Chat` span
+  structure the KQL queries above surface as flat rows, here as the portal's own graph.
+- **`foundry-trace-policy-context-agent.png`** — same view for one
+  `invoke_agent policy-context-agent` call: 3 spans, 1 chat call, 3.74s total, 1.2k tokens, Success.
+  Consistent with the tool-call-heavy latency profile already noted above.
+- **`foundry-traces-list-policy-context-agent.png`** — the portal's own Traces tab for
+  `policy-context-agent` (version 3, published), listing real individual runs with **duration,
+  token counts, and estimated cost per call** — a data point the CLI queries above don't surface.
+  Sample rows: 3.115s / 1,149 in / 255 out / €0.006; 2.120s / 1,060 in / 107 out / €0.004; 1.634s /
+  1,055 in / 90 out / €0.003. Some rows show 0 tokens in/out with no cost — consistent with an
+  intermediate function-call round-trip being logged as its own trace entry separately from the
+  turn that produces final billable output. The **Evaluation** column is empty (`--`) for every row
+  shown, which is consistent with — not just asserted alongside — the Foundry-native evaluation
+  experiment's failure to produce scored results (see `docs/evaluation-plan.md`).
 
-Individual tool calls (`lookup_policy`, `get_room_context`) do not appear as separately named spans
-— they're captured inside the batched `execute_tool multi_tool_use.parallel` span rather than as
-`execute_tool lookup_policy` / `execute_tool get_room_context`. This is the Responses API's own
-parallel-function-call batching, not something this project's code controls. It means "which tool
-was called with what argument" isn't currently a single filterable span name — App Insights
-`customEvents`/span-attribute inspection on that batched span (not yet built into any query here)
-would be needed to break it down further. Documented as a known gap rather than worked around,
-since fixing it would mean fighting the SDK's own batching rather than genuinely improving
-grounding.
+## How traces were used to investigate the Foundry-native evaluation failure
 
-## What's traced vs what's logged
+When the Foundry-native automatic evaluation experiment (see `docs/evaluation-plan.md`) returned
+`"Response string cannot be empty"` for all 12 cases against `policy-context-agent`, trace
+inspection was the actual diagnostic method used: the evaluated turn's spans showed
+`execute_tool`/tool-call activity had occurred, but no corresponding final assistant-text output was
+available to the response-based evaluators. That's exactly the kind of question tracing — not
+monitoring — is for: not "did it run" (monitoring would say yes, spans exist) but "where exactly did
+the expected data stop flowing" (tracing shows the tool-call stage completed but the final-text
+stage's output wasn't what the evaluator harness expected).
 
-- **Agent invocation, duration, model calls, tool round-trips, errors, retries** — captured
-  automatically by `AIProjectInstrumentor`, confirmed above.
-- **Workflow stage progression** (`stage=intake status=start`, etc.) — captured separately via
-  Python's stdlib `logging` in `src/workflow.py`, visible in stdout/any log sink, not yet piped
-  into Application Insights as structured log records (planned, not done — would use
-  `logging`'s `OpenTelemetry` handler bridge).
-- **Token usage** — present in the Coherence/Fluency evaluator results already (`prompt_tokens`,
-  `completion_tokens`, `total_tokens` per judged response, see `data/evaluation_results.json`), but
-  not yet extracted from the agent invocation spans themselves into a dashboard.
-- **Tool results** — visible in span content where safe (these are synthetic policy/room-context
-  values, never real guest data, so no redaction concern), but only inside the batched tool-call
-  span described above.
+## Known limitation: tool-call span granularity
 
-## Planned, not implemented
+Individual tool calls (`lookup_policy`, `get_room_context`) don't appear as separately named spans
+— they're batched under one `execute_tool multi_tool_use.parallel` span, a batching behavior of the
+Responses API itself, not something this project's code controls. "Which tool was called with what
+argument" isn't a single filterable span name today; breaking it down further would need
+span-attribute inspection on that batched span, not yet built into any query here.
 
-- A saved Log Analytics workbook / dashboard (latency percentiles per agent, error rate, span count
-  over time) — the raw data above supports one, but none has been built.
-- Alerting (e.g. on sustained `429` rate, on `dependencies` success rate dropping) — App Insights
-  supports this natively; not configured.
-- Piping `src/workflow.py`'s stage-level `logging` calls into the same Application Insights instance
-  as structured log records, so stage failures are queryable alongside spans instead of only in
-  stdout.
-- Correlating a single end-to-end shift-handover run (`run_shift_handover`) as one Application
-  Insights **operation** with all three agent invocations as child spans of it — right now each
-  `agent.run()` call opens its own `conversation`, so spans for the same shift-handover run aren't
-  automatically grouped under one parent trace ID. Would need an explicit root span wrapping
-  `run_shift_handover` in `src/workflow.py`.
+## What's traced vs what's logged vs what's planned
+
+- **Agent invocation, duration, model calls, tool round-trips, errors, retries, agent-version
+  creation** — captured automatically by `AIProjectInstrumentor`, confirmed above by direct query.
+- **Workflow stage progression** (`stage=intake status=start`, etc.) and **debug snapshots**
+  (`src/workflow.py`'s opt-in `debug_dir`/`HOTELOPS_DEBUG_DIR` per-stage JSON dumps) — captured via
+  Python's stdlib `logging` / filesystem, not yet piped into Application Insights as structured log
+  records (**Roadmap**).
+- **Token usage** — present per-call in the Coherence/Fluency evaluator results
+  (`prompt_tokens`/`completion_tokens`/`total_tokens` in `data/evaluation_results.json`), not yet
+  extracted from the agent-invocation spans themselves into a dashboard (**Roadmap**).
+- **A dashboard/workbook, alerting** (e.g. on sustained credential/connection failures, on a
+  dependency success-rate drop) — the raw data above supports one; none has been built
+  (**Roadmap**).
+- **Correlating one end-to-end `run_shift_handover` call as a single Application Insights
+  operation** — each `agent.run()` opens its own `conversation`, so spans from the same
+  shift-handover run aren't automatically grouped under one parent trace ID today. Would need an
+  explicit root span wrapping `run_shift_handover` (**Roadmap**).
