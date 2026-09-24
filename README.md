@@ -51,7 +51,7 @@ Full responsibilities, system-prompt rules, and the exact JSON contracts between
 
 ```mermaid
 flowchart TD
-    User["Front-desk staff<br/>(raw shift notes)"]
+    User["Front-desk staff<br/>(raw shift notes + optional<br/>'Recorded at:' timestamp)"]
     Intake["Operations Intake Agent"]
     Policy["Policy & Context Agent"]
     Tools["lookup_policy / get_room_context"]
@@ -67,22 +67,26 @@ flowchart TD
     Coordinator -.-> Insights
 ```
 
-Full component and sequence diagrams (with the explicit context-transfer and tool-call shape) are
-in `docs/architecture.md`.
+Full component, function-call-sequence, and observability/evaluation-lifecycle diagrams are in
+`docs/architecture.md`. **Production architecture is application-side Python orchestration**
+(below). `scripts/agent_server.py` wraps the same three agents in a Microsoft Agent
+Framework/`agentdev` HTTP adapter so Foundry Toolkit's Agent Inspector can attach to it — that's a
+**development tool only**, not a second production path; see `docs/architecture.md` for its current
+(partial — discovery works, execution doesn't yet) status.
 
 ## End-to-end workflow
 
 ```
-raw shift notes
+raw shift notes (+ optional "Recorded at: ..." header, parsed into reference_time)
     → Operations Intake Agent      → normalized OperationalCase[] (validated, fails visibly if malformed)
-    → Policy & Context Agent       → PolicyContext per case (grounded in real tool calls)
+    → Policy & Context Agent       → PolicyContext per case (grounded in real tool calls, cross-checked
+                                       against case-stated facts — disagreements surfaced, never picked)
     → Shift Coordinator Agent      → CoordinatedAction per case
-    → render_handover() (Python)  → final shift handover text
+    → render_handover() (Python)  → final shift handover text (bucketed by priority/approval/status)
 ```
 
-Implemented as programmatic Python orchestration (`src/workflow.py::run_shift_handover`), per
-AGENTS.md §11 — not primarily a Foundry visual workflow, though nothing here would block adding one
-later as a secondary demonstration of orchestration/execution visibility.
+Implemented as programmatic Python orchestration (`src/workflow.py::run_shift_handover`) — not a
+Foundry visual workflow, though nothing here blocks adding one later as a secondary demonstration.
 
 ## Tools and grounding
 
@@ -153,9 +157,11 @@ deployment, or App Insights instance — those need an explicit `az group delete
 ./.venv/bin/python scripts/run_demo.py
 ```
 
-Runs the full pipeline over `data/demo_shift_notes.txt` — see `docs/demo-script.md` for a real,
-captured transcript, talking points, and an important note about expected run-to-run variance in
-one of the demo's four cases (documented, not a bug — read it before presenting live).
+Runs the full pipeline over `data/demo_shift_notes.txt` (8 events across 8 rooms, including a
+genuine contradiction and a genuine date conflict, both correctly surfaced rather than silently
+resolved). See `docs/demo-script.md` for a real transcript captured 2026-09-24, talking points, and
+a note on run-to-run variance (expected for an LLM system — the deterministic guarantees, not an
+exact byte-for-byte match, are what to check).
 
 ## Evaluation
 
@@ -163,22 +169,30 @@ one of the demo's four cases (documented, not a bug — read it before presentin
 ./.venv/bin/python scripts/run_evaluation.py
 ```
 
-12 cases, one per every scenario type AGENTS.md §20 requires, run against the real live pipeline
-with deterministic checks plus Foundry `CoherenceEvaluator`/`FluencyEvaluator` LLM-judge scoring.
-**Real observed results across repeated runs: 10-12/12 deterministic checks passed, average
-coherence ~4.5-4.75/5, average fluency ~4.0-4.1/5.** Full methodology, what's planned vs.
-implemented (task adherence/groundedness/relevance/tool-usage/safety evaluators exist in the SDK
-but aren't wired up yet), and the calibration history behind these numbers are in
-`docs/evaluation-plan.md`.
+Two distinct evaluation paths — see `docs/evaluation-plan.md` for the full picture:
+
+1. **Programmatic application-side evaluation (implemented, verified)**: 12 cases, one per every
+   required scenario type, run against the real live pipeline with deterministic checks plus
+   Foundry `CoherenceEvaluator`/`FluencyEvaluator` LLM-judge scoring. Latest verified result:
+   **12/12 deterministic checks passed, coherence 4.50/5, fluency 4.00/5**
+   (`data/evaluation_results.json`) — not perfectly stable run-to-run (10-12/12 observed across
+   repeated calibration runs); read `docs/evaluation-plan.md` before assuming a lower count means a
+   real regression.
+2. **Foundry-native automatic evaluation (experimental, did not succeed)**: run against the Policy
+   & Context agent directly via Foundry's own evaluation surface — errored on all 12 cases
+   ("Response string cannot be empty"), diagnosed via trace inspection to a tool-call-stage/
+   final-response mismatch, plus a separate dataset/target-mismatch issue. Documented honestly as
+   an experiment finding, not hidden and not claimed as a Microsoft platform limitation.
 
 ## Observability
 
 OpenTelemetry via `AIProjectInstrumentor` + `azure-monitor-opentelemetry`, exported to Application
 Insights. Verified live by querying Application Insights directly (not just trusting the exporter):
-1,587 dependency spans captured over one calibration session, 96.5% success rate, with real
-per-agent latencies (e.g. Policy & Context Agent invocations 1.6-5.1s, reflecting its tool
-round-trips). Full breakdown, a known tool-call-granularity limitation, and what's planned
-(dashboards, alerting, structured log export) are in `docs/observability-plan.md`.
+real `invoke_agent`/tool-call/model-call spans, real per-agent latencies, and — genuinely, not
+staged — a transient `AzureCliCredential` failure caught live during this documentation pass,
+visible in the `exceptions` table, that a plain retry resolved. Full breakdown, a known
+tool-call-granularity limitation, and what's planned (dashboards, alerting, structured log export)
+are in `docs/observability-plan.md`.
 
 ## Governance
 
@@ -192,22 +206,36 @@ is in `docs/governance.md`.
 ## Known limitations
 
 - **Run-to-run variance on judgment calls.** Several priority/category decisions are genuine
-  judgment calls where more than one answer is defensible (e.g. `low` vs. `medium` priority for a
-  routine-but-real follow-up item); the evaluation dataset now accounts for this explicitly, but it
-  means this system's exact output is not byte-for-byte reproducible between runs. See
-  `docs/evaluation-plan.md` and `CLAUDE.md` for the specific cases found.
+  judgment calls where more than one answer is defensible; the evaluation dataset accounts for this
+  explicitly (acceptable-value lists in ground truth), but this system's exact output is not
+  byte-for-byte reproducible between runs. See `docs/evaluation-plan.md`.
+- **Foundry-native automatic evaluation doesn't work yet for this agent shape** — an experimental
+  finding, not a documented platform limitation. See `docs/evaluation-plan.md`.
+- **Agent Inspector execution returns 404** (`POST /responses` and Invocations Protocol) even though
+  discovery/visualization works. Development-tooling limitation, not pursued as a priority fix. See
+  `docs/architecture.md`.
 - **Tool-call span granularity.** Individual `lookup_policy`/`get_room_context` calls aren't
-  separately named in traces — they're batched under one `execute_tool multi_tool_use.parallel`
-  span by the Responses API. See `docs/observability-plan.md`.
+  separately named in traces — batched under one `execute_tool multi_tool_use.parallel` span by the
+  Responses API. See `docs/observability-plan.md`.
+- **`DefaultAzureCredential`'s CLI fallback can transiently fail** in this WSL/Windows-interop
+  environment specifically — a plain retry has always resolved it when observed. See
+  `docs/observability-plan.md`.
 - **No persistent storage.** Cases and handovers are computed fresh per run; nothing is saved
   beyond `data/evaluation_results.json`'s evaluation snapshots.
-- **No UI.** This is a CLI today (not required for MVP completion per AGENTS.md §31).
+- **No UI.** This is a CLI today (not required for MVP completion).
 - **Single Foundry project, no environment separation.** One `hotelops-project`, no dev/staging/prod
   split.
 - **Evaluation dataset is single-event only.** Each of the 12 cases isolates one Coordinator
-  decision; multi-event extraction is exercised by the demo run and `tests/test_workflow.py`'s
-  fakes instead, not by the scored evaluation suite.
+  decision; multi-event extraction, `reference_time` handling, and fact cross-checking are exercised
+  by the demo run and `tests/test_handover_regressions.py`'s fakes instead, not by the scored
+  evaluation suite.
 - **No adversarial or load testing.** See `docs/evaluation-plan.md`.
+
+## Submission documents
+
+`docs/submission-report.md` (polished write-up for PDF/Word conversion) and
+`docs/submission-checklist.md` (what's actually done vs. outstanding before this is ready to
+submit).
 
 ## Production roadmap
 
